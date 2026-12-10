@@ -24,7 +24,9 @@
 ;;            program has enabled it)
 ;;   eat      eat terminals, including eshell under `eat-eshell-mode'
 ;;   eshell   eshell: to the running process if any, else as a command
-;;   comint   comint buffers (shell, inferior-python, R, ...)
+;;   ess      ESS consoles (M-x R, ...), through ESS's own sending, so
+;;            `ess-eval-visibly', busy tracking etc. apply as with C-c C-c
+;;   comint   other comint buffers (shell, inferior-python, ...)
 ;;
 ;; A backend is only used when its terminal package is loaded; none is
 ;; required.  Add your own with `send-to-term-define-backend'.
@@ -49,6 +51,8 @@
 (declare-function ghostel-paste-string "ghostel" (string))
 (declare-function ghostel-send-key "ghostel" (key-name &optional mods))
 (declare-function comint-send-string "comint" (process string))
+(declare-function ess-send-string "ess-inf" (process string &optional visibly message type))
+(defvar ess-eval-visibly)
 (defvar eat-terminal)
 
 (defgroup send-to-term nil
@@ -78,7 +82,7 @@ The first non-nil live buffer returned receives the text instead.")
 (defvar send-to-term--registry nil
   "Alist of (NAME . PLIST) for every defined backend.")
 
-(defcustom send-to-term-backends '(ghostel eat eshell comint)
+(defcustom send-to-term-backends '(ghostel eat eshell ess comint)
   "Backends to use, in order of precedence.
 The first whose target predicate accepts a buffer handles it."
   :type '(repeat symbol))
@@ -164,6 +168,19 @@ the end of a paste, leaving a `...' prompt; a short pause fixes it."
            (goto-char (point-max))
            (insert (string-trim-right text "\n"))
            (eshell-send-input))))
+
+;; ESS (before comint: its consoles are comint buffers too)
+(send-to-term-define-backend
+ 'ess
+ :target-p (lambda () (and (derived-mode-p 'inferior-ess-mode)
+                           (fboundp 'ess-send-string)
+                           (get-buffer-process (current-buffer))))
+ :send (lambda (text)
+         ;; ESS adds the newline itself; a trailing one would show as an
+         ;; empty continuation line.
+         (ess-send-string (get-buffer-process (current-buffer))
+                          (string-trim-right text "\n+")
+                          ess-eval-visibly)))
 
 ;; comint
 (send-to-term-define-backend

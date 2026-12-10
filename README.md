@@ -4,7 +4,7 @@ vim-slime style sending of text from Emacs buffers to terminal and REPL
 buffers, with pluggable backends. Successor to
 [slime-eat](https://github.com/jam1015/slime-eat).
 
-Built-in backends: **ghostel**, **eat**, **eshell**, **comint**. A backend
+Built-in backends: **ghostel**, **eat**, **eshell**, **ess** (ESS consoles, sent the way `C-c C-c` sends), **comint**. A backend
 is used only when its package is loaded; none is required. Add your own
 with `send-to-term-define-backend`.
 
